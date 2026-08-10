@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roku Clock Preview</title>
+<style>
+    html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: black;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    #clockScreen {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background-color: black;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+    #clockContainer {
+        position: absolute;
+        /* Change these to test the Roku clock position */
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        white-space: nowrap;
+        color: white;
+        text-shadow:
+            2px 2px 0 black,
+            -2px -2px 0 black,
+            2px -2px 0 black,
+            -2px 2px 0 black;
+    }
+    #time {
+        font-size: 100px;
+        font-weight: bold;
+        line-height: 1;
+    }
+    #date {
+        margin-top: 12px;
+        font-size: 32px;
+        font-weight: normal;
+    }
+    /* Controls */
+    #controls {
+        position: absolute;
+        z-index: 10;
+        top: 15px;
+        left: 15px;
+        width: 280px;
+        max-height: calc(100vh - 30px);
+        overflow-y: auto;
+        padding: 15px;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        border-radius: 12px;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    #controls h2 {
+        margin-top: 0;
+    }
+    .control {
+        margin-bottom: 15px;
+    }
+    label {
+        display: block;
+        margin-bottom: 5px;
+    }
+    input,
+    select,
+    button {
+        font-size: 16px;
+    }
+    input[type="range"] {
+        width: 100%;
+    }
+    button {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    #hideControls {
+        margin-top: 5px;
+    }
+</style>
+</head>
+<body>
+<div id="clockScreen">
+    <div id="clockContainer">
+        <div id="time">12:00:00 PM</div>
+        <div id="date">Sunday, August 9, 2026</div>
+    </div>
+    <div id="controls">
+        <h2>Roku Clock Preview</h2>
+        <div class="control">
+            <label>
+                Background Image
+            </label>
+            <input
+                type="file"
+                id="backgroundInput"
+                accept="image/*"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Time Size:
+                <span id="timeSizeValue">100</span>px
+            </label>
+            <input
+                type="range"
+                id="timeSize"
+                min="20"
+                max="300"
+                value="100"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Date Size:
+                <span id="dateSizeValue">32</span>px
+            </label>
+            <input
+                type="range"
+                id="dateSize"
+                min="10"
+                max="100"
+                value="32"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Horizontal Position:
+                <span id="xValue">50</span>%
+            </label>
+            <input
+                type="range"
+                id="xPosition"
+                min="0"
+                max="100"
+                value="50"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Vertical Position:
+                <span id="yValue">50</span>%
+            </label>
+            <input
+                type="range"
+                id="yPosition"
+                min="0"
+                max="100"
+                value="50"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Text Color
+            </label>
+            <input
+                type="color"
+                id="textColor"
+                value="#ffffff"
+            >
+        </div>
+        <div class="control">
+            <label>
+                Time Format
+            </label>
+            <select id="timeFormat">
+                <option value="12">12 Hour</option>
+                <option value="24">24 Hour</option>
+            </select>
+        </div>
+        <div class="control">
+            <label>
+                Background Size
+            </label>
+            <select id="backgroundSize">
+                <option value="cover">Cover</option>
+                <option value="contain">Contain</option>
+                <option value="100% 100%">Stretch</option>
+            </select>
+        </div>
+        <button id="hideControls">
+            Hide Controls
+        </button>
+    </div>
+</div>
+<script>
+const timeElement = document.getElementById("time");
+const dateElement = document.getElementById("date");
+const clockContainer = document.getElementById("clockContainer");
+const timeSize = document.getElementById("timeSize");
+const dateSize = document.getElementById("dateSize");
+const xPosition = document.getElementById("xPosition");
+const yPosition = document.getElementById("yPosition");
+const textColor = document.getElementById("textColor");
+const timeFormat = document.getElementById("timeFormat");
+const backgroundSize = document.getElementById("backgroundSize");
+const backgroundInput = document.getElementById("backgroundInput");
+const controls = document.getElementById("controls");
+// -------------------------
+// CLOCK
+// -------------------------
+function updateClock() {
+    const now = new Date();
+    let hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const seconds = String(now.getSeconds()).padStart(2, "0");
+    let suffix = "";
+    if (timeFormat.value === "12") {
+        suffix = hours >= 12 ? " PM" : " AM";
+        hours = hours % 12;
+        if (hours === 0) {
+            hours = 12;
+        }
+    }
+    hours = String(hours).padStart(2, "0");
+    timeElement.textContent =
+        hours + ":" +
+        minutes + ":" +
+        seconds +
+        suffix;
+    dateElement.textContent =
+        now.toLocaleDateString(
+            "en-US",
+            {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric"
+            }
+        );
+}
+updateClock();
+setInterval(updateClock, 1000);
+// -------------------------
+// POSITION
+// -------------------------
+function updatePosition() {
+    clockContainer.style.left =
+        xPosition.value + "%";
+    clockContainer.style.top =
+        yPosition.value + "%";
+    document.getElementById("xValue").textContent =
+        xPosition.value;
+    document.getElementById("yValue").textContent =
+        yPosition.value;
+}
+xPosition.addEventListener("input", updatePosition);
+yPosition.addEventListener("input", updatePosition);
+// -------------------------
+// TEXT SIZE
+// -------------------------
+function updateSizes() {
+    timeElement.style.fontSize =
+        timeSize.value + "px";
+    dateElement.style.fontSize =
+        dateSize.value + "px";
+    document.getElementById("timeSizeValue").textContent =
+        timeSize.value;
+    document.getElementById("dateSizeValue").textContent =
+        dateSize.value;
+}
+timeSize.addEventListener("input", updateSizes);
+dateSize.addEventListener("input", updateSizes);
+// -------------------------
+// TEXT COLOR
+// -------------------------
+textColor.addEventListener("input", function() {
+    clockContainer.style.color =
+        textColor.value;
+});
+// -------------------------
+// TIME FORMAT
+// -------------------------
+timeFormat.addEventListener(
+    "change",
+    updateClock
+);
+// -------------------------
+// BACKGROUND IMAGE
+// -------------------------
+backgroundInput.addEventListener(
+    "change",
+    function(event) {
+        const file = event.target.files[0];
+        if (!file) {
+            return;
+        }
+        const imageURL =
+            URL.createObjectURL(file);
+        document.getElementById(
+            "clockScreen"
+        ).style.backgroundImage =
+            "url('" + imageURL + "')";
+    }
+);
+// -------------------------
+// BACKGROUND SIZE
+// -------------------------
+backgroundSize.addEventListener(
+    "change",
+    function() {
+        document.getElementById(
+            "clockScreen"
+        ).style.backgroundSize =
+            backgroundSize.value;
+    }
+);
+// -------------------------
+// HIDE CONTROLS
+// -------------------------
+document.getElementById(
+    "hideControls"
+).addEventListener(
+    "click",
+    function() {
+        controls.style.display = "none";
+    }
+);
+</script>
+</body>
+</html>
